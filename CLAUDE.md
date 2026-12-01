@@ -240,7 +240,11 @@ every date range. That surfaced as an expense list of 59 beside a dashboard of 5
 ## Firestore security rules
 
 `firestore.rules` is the source of truth — deploy with
-`firebase deploy --only firestore:rules`. Two things to know before editing:
+`firebase deploy --only firestore:rules`. If that reports "Your credentials are no longer
+valid" on a machine that exports `http_proxy`/`https_proxy`, the login is probably fine: the
+Firebase CLI fails through some local proxies and reports it as an auth error. Check with
+`env -u http_proxy -u https_proxy firebase projects:list`, and deploy the same way.
+Two things to know before editing:
 
 - **Households predating the change self-heal.** A member opening the household screen
   publishes the missing `inviteCodes/{code}` document — that is the only screen showing the
@@ -318,7 +322,9 @@ the owner/admins, and are excluded from every household figure.
   whole list breaks rather than returning a subset. Owner/admin keep the single unfiltered
   listener. Merging by id matters: your own shared rows come back in both.
 - **No `orderBy` on either query**, so they stay equality-only and need no composite index —
-  which is why `firestore.indexes.json` can remain absent. Both clients already sort locally.
+  which is why `firestore.indexes.json` is empty. The file has to exist all the same:
+  `firebase.json` names it, and the CLI refuses even a rules-only deploy when it is missing.
+  Both clients already sort locally.
 - **The Android sync reconciles deletions** (`ExpenseDao.deleteSyncedNotIn`). The UI reads Room,
   and the sync used to only insert, so a row that became invisible — flipped to personal by its
   author — would keep rendering from the cache forever.

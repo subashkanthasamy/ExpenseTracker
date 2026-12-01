@@ -43,10 +43,10 @@ None of these exist yet. Each is a separate change; update the status here as it
 
 | # | Change | Why Play needs it | Status |
 |---|---|---|---|
-| 1 | `play` and `full` product flavors. `play` has no `READ_SMS`/`RECEIVE_SMS` and no SMS toggle. Phone OTP sign-in was already switched off in every build (`showPhoneSignIn` in `LoginScreen.kt`) | SMS permissions are restricted and reviewed by hand; phone auth is the sign-in most likely to break only in the store build | ☑ done, uncommitted |
-| 2 | "Leave household" and "Delete account" on Android, rules in `shared/` | Any app with account creation must offer in-app account deletion | ☑ built, uncommitted — **needs `firestore.rules` deployed**, and not yet run against a real account |
-| 3 | Privacy policy page and account-deletion page on the Netlify site, linked from Android Settings and the web sign-in page | Play requires a public URL for each, and the policy linked inside the app | ☑ drafted, uncommitted — **placeholders unfilled, not deployed** |
-| 4 | Remove the hardcoded signing fallbacks from `app/build.gradle.kts` | The repo is on GitHub and the fallback password is in it | ☑ done, uncommitted — the old password is still in git history, so make a new key (section 2) |
+| 1 | `play` and `full` product flavors. `play` has no `READ_SMS`/`RECEIVE_SMS` and no SMS toggle. Phone OTP sign-in was already switched off in every build (`showPhoneSignIn` in `LoginScreen.kt`) | SMS permissions are restricted and reviewed by hand; phone auth is the sign-in most likely to break only in the store build | ☑ done |
+| 2 | "Leave household" and "Delete account" on Android, rules in `shared/` | Any app with account creation must offer in-app account deletion | ☑ built, rules deployed — not yet run against a real account |
+| 3 | Privacy policy page and account-deletion page on the Netlify site, linked from Android Settings and the web sign-in page | Play requires a public URL for each, and the policy linked inside the app | ☑ drafted — **placeholders unfilled, not deployed** |
+| 4 | Remove the hardcoded signing fallbacks from `app/build.gradle.kts` | The repo is on GitHub and the fallback password is in it | ☑ done — the old password is still in git history, so make a new key (section 2) |
 | 5 | `app_name` → `<AppName>`, `versionName` → `1.0.0` | The installed app must match the listing | ◐ version done; name waits on the brand name |
 
 ### What "Delete account" does
@@ -70,7 +70,8 @@ Settings → Delete account. In order:
 Points 3 and 4 must appear in the privacy policy.
 
 This needs one rules change — `users/{uid}` was deletable only by support, and is now
-deletable by its own user. **Deploy it before testing:**
+deletable by its own user. It was deployed to `expense-tracker-8005e` on 1 December 2026;
+redeploy after any later change to `firestore.rules` with
 `firebase deploy --only firestore:rules`.
 
 iOS and web do not get in-app deletion in this round. That is a known parity gap; the App Store
@@ -358,3 +359,5 @@ why this is an update and not part of the first submission.
 | Upload rejected for `READ_SMS` | The `full` flavor was uploaded instead of `play` |
 | "Apply for production" stays greyed out | Fewer than 12 testers opted in, or not for 14 continuous days |
 | Members see an empty expense list after launch | `scope` backfill not run — section 3 |
+| `firebase deploy` or `firebase login --reauth` says "credentials are no longer valid" or "Failed to make request" | The shell exports `http_proxy`/`https_proxy` and the Firebase CLI fails through that proxy; the login is fine. Prefix the command with `env -u http_proxy -u https_proxy` |
+| `firebase deploy` says `firestore.indexes.json does not exist` | The file must exist even for a rules-only deploy; it is committed empty because no composite index is needed |
