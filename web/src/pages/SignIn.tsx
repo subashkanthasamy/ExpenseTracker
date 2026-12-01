@@ -175,6 +175,14 @@ export function SignIn() {
             {mode === 'signIn' ? 'Sign up' : 'Sign in'}
           </button>
         </div>
+
+        {/* Plain links, not router links: these are static pages in public/, outside the app,
+            so they stay readable without an account. */}
+        <div style={{ marginTop: 14, fontSize: 12, textAlign: 'center' }}>
+          <a href="/privacy.html" style={{ color: 'var(--text-tertiary)' }}>
+            Privacy policy
+          </a>
+        </div>
       </Card>
     </div>
   )

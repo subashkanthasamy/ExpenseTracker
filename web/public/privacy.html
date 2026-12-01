@@ -1,0 +1,205 @@
+<!doctype html>
+<!--
+  DRAFT. Placeholders to replace before this is published or linked from a store listing:
+    [APP NAME]  [YOUR NAME]  [CONTACT EMAIL]  [EFFECTIVE DATE]
+  Every statement below was written from what the code does. If the app starts collecting
+  something new (analytics, crash reporting, SMS in the Play build), this page and the Play
+  Console Data safety form must change in the same release. See docs/PLAY_STORE.md.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — [APP NAME]</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="stylesheet" href="/legal.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Privacy Policy</h1>
+      <p class="meta">[APP NAME] · Effective [EFFECTIVE DATE]</p>
+
+      <p>
+        [APP NAME] is a household expense tracker for Android, iOS and the web. It is published
+        by [YOUR NAME], an individual developer, who is responsible for the data described
+        here. Questions and requests go to
+        <a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a>.
+      </p>
+
+      <p class="note">
+        In short: the app stores the account details and the financial records you enter, so
+        it can show them to you and to the households you join. It has no advertising, no
+        analytics and no tracking, and your data is not sold or shared for anyone else's
+        purposes.
+      </p>
+
+      <h2>What is collected</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Where it comes from</th>
+              <th>Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Email address, display name and an account identifier</td>
+              <td>You, when you sign up with email and password or with Google</td>
+              <td>To sign you in and show your name to members of your households</td>
+            </tr>
+            <tr>
+              <td>Password</td>
+              <td>You, if you sign up with email</td>
+              <td>
+                Handled by Google's Firebase Authentication. The developer cannot see it
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Financial records: expenses, categories, budgets, savings goals, recurring
+                expenses, assets and liabilities, including any notes you type
+              </td>
+              <td>You and other members of your household</td>
+              <td>This is what the app is for</td>
+            </tr>
+            <tr>
+              <td>Household membership, role and invite code</td>
+              <td>You and the household's owner</td>
+              <td>To decide who can see and change what</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The app does not ask for your location, contacts, phone number or payment card
+        details, and does not connect to your bank.
+      </p>
+
+      <h2>Things processed on your device and not collected</h2>
+      <ul>
+        <li>
+          <strong>Receipt photos.</strong> When you scan a receipt, the text is read from the
+          image on your device. The image is not uploaded or kept. Only the amount and details
+          you confirm are saved as an expense.
+        </li>
+        <li>
+          <strong>Voice entry.</strong> Speech is turned into text by your device's own speech
+          service (provided by Google on Android and Apple on iOS, under their privacy
+          policies). The app receives the resulting text only and does not record or store
+          audio.
+        </li>
+        <li>
+          <strong>Fingerprint or face unlock.</strong> This is handled by your device. The app
+          learns only whether the check passed.
+        </li>
+        <li>
+          <strong>Reminders and notifications.</strong> These are scheduled on your device.
+        </li>
+        <li>
+          <strong>Exports.</strong> CSV and PDF files are created on your device and go only
+          where you send them.
+        </li>
+        <li>
+          <strong>Offline copy.</strong> The app keeps a copy of your household's data on your
+          device or in your browser so it works without a connection.
+        </li>
+      </ul>
+      <p>
+        <strong>SMS.</strong> The version of the app distributed on Google Play does not
+        request SMS permissions and cannot read your messages. A separately distributed
+        Android build has an optional feature, off by default, that reads incoming bank
+        transaction messages to create expenses in your account.
+      </p>
+
+      <h2>Who can see your data</h2>
+      <ul>
+        <li>
+          <strong>Members of your household</strong> see the household's shared records and
+          your display name. Expenses you mark as personal are visible only to you and to the
+          household's owner and admins.
+        </li>
+        <li>
+          <strong>Service providers</strong> that run the app on the developer's behalf:
+          Google (Firebase Authentication and Cloud Firestore store your account and records;
+          the on-device text recognition library used for receipt scanning may send Google
+          technical usage information, but not your images) and Netlify, which hosts this
+          website and, like any web host, processes the IP address of visitors. The website
+          also loads fonts from Google Fonts.
+        </li>
+        <li>
+          <strong>The developer</strong> can access stored data where needed to provide
+          support, fix a problem or act on a deletion request.
+        </li>
+        <li>
+          <strong>Authorities</strong>, only where the law requires it.
+        </li>
+      </ul>
+      <p>Your data is not sold, and is not used for advertising or profiling.</p>
+
+      <h2>Security</h2>
+      <p>
+        Data is encrypted in transit between the app and Google's servers and encrypted at
+        rest there. Access is restricted by server-side rules so that only members of a
+        household can read its records. No system is perfectly secure; if you believe your
+        account has been accessed by someone else, change your password and get in touch.
+      </p>
+
+      <h2>How long data is kept</h2>
+      <ul>
+        <li>Your account and records are kept until you delete them.</li>
+        <li>
+          Deleting a household, which only its creator can do, permanently deletes everything
+          in it for every member.
+        </li>
+        <li>
+          Deleting your account deletes your profile, your sign-in and your personal expenses,
+          and removes you from every household you joined.
+          <strong>Shared expenses you added to someone else's household are kept</strong> as
+          part of that household's records, without your profile attached. If you were a
+          guest in a household, personal expenses you recorded there before becoming a guest
+          are also kept, visible only to that household's owner and admins. See
+          <a href="/delete-account.html">how to delete your account</a>.
+        </li>
+        <li>Copies in routine backups held by Google expire on Google's own schedule.</li>
+      </ul>
+
+      <h2>Your choices and rights</h2>
+      <ul>
+        <li>See and correct your records in the app at any time.</li>
+        <li>Export your expenses from Settings.</li>
+        <li>
+          Delete your account from Settings in the Android app, or
+          <a href="/delete-account.html">request deletion</a> without the app.
+        </li>
+        <li>
+          Ask what data is held about you, ask for a correction, withdraw consent or raise a
+          complaint by writing to
+          <a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a>. Requests are answered within
+          30 days.
+        </li>
+      </ul>
+
+      <h2>Children</h2>
+      <p>
+        [APP NAME] is intended for adults and is not directed at anyone under 18. If you
+        believe a child has created an account, write to the address above and it will be
+        deleted.
+      </p>
+
+      <h2>Changes to this policy</h2>
+      <p>
+        If this policy changes, the new version will be posted on this page with a new
+        effective date. A change that affects how your existing data is used will also be
+        announced in the app.
+      </p>
+
+      <footer>
+        [APP NAME] · [YOUR NAME] ·
+        <a href="mailto:[CONTACT EMAIL]">[CONTACT EMAIL]</a> ·
+        <a href="/delete-account.html">Delete your account</a>
+      </footer>
+    </main>
+  </body>
+</html>

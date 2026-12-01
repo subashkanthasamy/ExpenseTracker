@@ -74,6 +74,7 @@ fun HouseholdScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var showJoinDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+    var showLeaveConfirmDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.householdSwitchedEvent.collect {
@@ -317,6 +318,27 @@ fun HouseholdScreen(
                         }
                     }
                 }
+
+                // Leave Household — everyone but the owner, who would orphan it.
+                uiState.household?.takeIf { Permissions.canLeaveHousehold(uiState.role) }?.let {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (uiState.isDeleting) {
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { showLeaveConfirmDialog = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Text("Leave household")
+                        }
+                    }
+                }
             }
         }
     }
@@ -383,6 +405,36 @@ fun HouseholdScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showJoinDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Leave Confirmation Dialog
+    if (showLeaveConfirmDialog) {
+        val householdName = uiState.household?.name ?: ""
+        AlertDialog(
+            onDismissRequest = { showLeaveConfirmDialog = false },
+            title = { Text("Leave \"$householdName\"?") },
+            text = {
+                Text("You'll lose access to this household. The expenses you added stay with it. To come back you'll need a new invite code.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.leaveHousehold()
+                        showLeaveConfirmDialog = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Leave")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveConfirmDialog = false }) {
                     Text("Cancel")
                 }
             }

@@ -183,6 +183,47 @@ class HouseholdRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
 
+    override suspend fun getMemberHouseholds(userId: String): Result<List<Household>> =
+        try {
+            Result.success(firestoreDataSource.getHouseholdsForMember(userId))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
+    override suspend fun leaveHousehold(
+        householdId: String,
+        userId: String,
+        deletePersonalExpenses: Boolean
+    ): Result<Unit> =
+        try {
+            // Personal rows first: leaving is what takes away the access needed to find them.
+            if (deletePersonalExpenses) {
+                firestoreDataSource.deleteOwnPersonalExpenses(householdId, userId)
+            }
+            firestoreDataSource.removeMemberFromHousehold(householdId, userId)
+
+            // The household is left at this point, so a failure below must not report the
+            // leave as failed — a retry would be refused by the rules as a non-member.
+            try {
+                firestoreDataSource.removeHouseholdFromUser(userId, householdId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("HouseholdRepo", "Left $householdId but couldn't update profile", e)
+            }
+            expenseDao.deleteAllForHousehold(householdId)
+            categoryDao.deleteAllForHousehold(householdId)
+            assetDao.deleteAllForHousehold(householdId)
+            liabilityDao.deleteAllForHousehold(householdId)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
     private fun generateInviteCode(): String {
         val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
         return (1..6).map { chars.random() }.joinToString("")

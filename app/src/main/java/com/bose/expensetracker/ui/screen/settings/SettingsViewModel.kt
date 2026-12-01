@@ -14,6 +14,7 @@ import com.bose.expensetracker.domain.repository.AuthRepository
 import com.bose.expensetracker.domain.repository.CategoryRepository
 import com.bose.expensetracker.domain.repository.ExpenseRepository
 import com.bose.expensetracker.domain.repository.HouseholdRepository
+import com.bose.expensetracker.domain.usecase.account.DeleteAccountUseCase
 import com.bose.expensetracker.domain.usecase.export.ExportExpensesUseCase
 import com.bose.expensetracker.domain.usecase.importdata.ImportExpensesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,6 +47,9 @@ data class SettingsUiState(
     val dummyDataMessage: String? = null,
     val isResetting: Boolean = false,
     val resetMessage: String? = null,
+    val isDeletingAccount: Boolean = false,
+    /** Why account deletion stopped — blocked or failed. Null while idle. */
+    val deleteAccountMessage: String? = null,
     val smsImportEnabled: Boolean = false,
     val themeMode: Int = ThemePreferences.THEME_SYSTEM,
     val errorMessage: String? = null,
@@ -66,7 +70,8 @@ class SettingsViewModel @Inject constructor(
     private val smsImportPreferences: SmsImportPreferences,
     private val themePreferences: ThemePreferences,
     private val sandboxDataSeeder: SandboxDataSeeder,
-    private val sandboxPreferences: SandboxPreferences
+    private val sandboxPreferences: SandboxPreferences,
+    private val deleteAccountUseCase: DeleteAccountUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -174,6 +179,27 @@ class SettingsViewModel @Inject constructor(
             authRepository.signOut()
             _signOutEvent.emit(Unit)
         }
+    }
+
+    fun deleteAccount() {
+        if (_uiState.value.isDeletingAccount) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeletingAccount = true) }
+            when (val outcome = deleteAccountUseCase()) {
+                DeleteAccountUseCase.Outcome.Deleted -> {
+                    _uiState.update { it.copy(isDeletingAccount = false) }
+                    _signOutEvent.emit(Unit)
+                }
+                is DeleteAccountUseCase.Outcome.Stopped ->
+                    _uiState.update {
+                        it.copy(isDeletingAccount = false, deleteAccountMessage = outcome.message)
+                    }
+            }
+        }
+    }
+
+    fun clearDeleteAccountMessage() {
+        _uiState.update { it.copy(deleteAccountMessage = null) }
     }
 
     fun setBiometricEnabled(enabled: Boolean) {

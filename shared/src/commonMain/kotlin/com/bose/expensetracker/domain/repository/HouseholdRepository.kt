@@ -30,4 +30,26 @@ interface HouseholdRepository {
     suspend fun removeMember(householdId: String, userId: String): Result<Unit>
 
     suspend fun deleteHousehold(householdId: String, userId: String): Result<Unit>
+
+    /**
+     * Every household [userId] is a member of, read from the server by `memberUids`.
+     *
+     * Unlike [getUserHouseholds] this does not trust the list on the user's own profile, and
+     * it fails rather than returning a partial list. Account deletion depends on that: a
+     * household missed here would keep the account's uid in it.
+     */
+    suspend fun getMemberHouseholds(userId: String): Result<List<Household>>
+
+    /**
+     * Removes [userId] — the caller — from a household they do not own.
+     *
+     * With [deletePersonalExpenses] their personal rows are deleted first, while they can
+     * still reach them; shared rows always stay, as household records. The owner cannot
+     * leave: there is no ownership transfer, so they delete the household instead.
+     */
+    suspend fun leaveHousehold(
+        householdId: String,
+        userId: String,
+        deletePersonalExpenses: Boolean
+    ): Result<Unit>
 }

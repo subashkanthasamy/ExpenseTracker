@@ -7,6 +7,27 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
+// Release signing comes from the environment only. There used to be fallback values here,
+// which put a keystore password in a public repository and let a release build "succeed"
+// with whatever key happened to be lying around.
+val releaseSigningEnv = listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+    .associateWith { name -> System.getenv(name)?.takeIf { it.isNotEmpty() } }
+val missingReleaseSigning = releaseSigningEnv.filterValues { it == null }.keys
+
+// Fail before any work starts, and only when a release artifact is actually being packaged —
+// debug builds and IDE sync must not need the keystore.
+gradle.taskGraph.whenReady {
+    val packagesRelease = allTasks.any {
+        it.project == project && Regex("^(package|sign).*Release(Bundle)?$").matches(it.name)
+    }
+    if (packagesRelease && missingReleaseSigning.isNotEmpty()) {
+        throw GradleException(
+            "Release signing is not configured. Set ${missingReleaseSigning.joinToString(", ")} " +
+                "in the environment. See docs/PLAY_STORE.md, section 2."
+        )
+    }
+}
+
 android {
     namespace = "com.bose.expensetracker"
     compileSdk {
@@ -20,24 +41,42 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file(System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotEmpty() } ?: "release-keystore.jks")
-            storePassword = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotEmpty() } ?: "expensetracker"
-            keyAlias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotEmpty() } ?: "expense-tracker"
-            keyPassword = System.getenv("KEY_PASSWORD")?.takeIf { it.isNotEmpty() } ?: "expensetracker"
+        if (missingReleaseSigning.isEmpty()) {
+            create("release") {
+                // Relative paths resolve against app/, which is where CI decodes the keystore.
+                storeFile = file(releaseSigningEnv.getValue("KEYSTORE_FILE")!!)
+                storePassword = releaseSigningEnv.getValue("KEYSTORE_PASSWORD")
+                keyAlias = releaseSigningEnv.getValue("KEY_ALIAS")
+                keyPassword = releaseSigningEnv.getValue("KEY_PASSWORD")
+            }
+        }
+    }
+
+    // `play` is what goes to Google Play: no SMS permissions, because READ_SMS/RECEIVE_SMS are
+    // restricted there and need a reviewed declaration. `full` is the sideload build with SMS
+    // auto-import. The permissions and receiver live in src/full/AndroidManifest.xml.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SMS_IMPORT", "false")
+        }
+        create("full") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SMS_IMPORT", "true")
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -50,6 +89,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

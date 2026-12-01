@@ -38,4 +38,16 @@ interface AuthRepository {
      * claim and is what actually stops an admin action.
      */
     suspend fun isAdmin(): Boolean
+
+    /** When this account last signed in, in epoch millis; null when signed out. */
+    fun lastSignInMillis(): Long?
+
+    /**
+     * Deletes the profile document and then the sign-in account itself.
+     *
+     * The last step of account deletion — the caller must already have left or deleted every
+     * household (see `AccountDeletion`), because nothing can be cleaned up once the account is
+     * gone. Fails if the sign-in is not recent; nothing in a household is touched here.
+     */
+    suspend fun deleteAccount(): Result<Unit>
 }
