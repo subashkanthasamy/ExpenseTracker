@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.bose.expensetracker.BuildConfig
 import com.bose.expensetracker.data.preferences.ThemePreferences
 import com.bose.expensetracker.ui.theme.ExpenseRed
 import com.bose.expensetracker.ui.theme.AccentPurple
@@ -105,6 +106,7 @@ fun SettingsScreen(
         onPauseOrDispose { }
     }
     var showSmsPermissionHelp by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     val smsPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -489,58 +491,60 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // SMS Auto-Import
-                SettingsToggleCard(
-                    icon = Icons.Default.Sms,
-                    title = "SMS auto-import",
-                    subtitle = "Automatically create expenses from bank SMS",
-                    checked = uiState.smsImportEnabled && hasSmsPermission,
-                    onCheckedChange = { enabled ->
-                        if (enabled) {
-                            val permissions = buildList {
-                                add(Manifest.permission.RECEIVE_SMS)
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    add(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                            }.toTypedArray()
-                            smsPermissionLauncher.launch(permissions)
-                        } else {
-                            viewModel.setSmsImportEnabled(false)
-                        }
-                    }
-                )
-
-                if (showSmsPermissionHelp) {
-                    AlertDialog(
-                        onDismissRequest = { showSmsPermissionHelp = false },
-                        title = { Text("Allow SMS access") },
-                        text = {
-                            Text(
-                                "To add expenses from bank messages, Expense Tracker needs " +
-                                    "permission to receive SMS.\n\n" +
-                                    "Open App info, then Permissions, SMS, Allow. If SMS is " +
-                                    "greyed out or marked as restricted, first tap ⋮ in App " +
-                                    "info and choose Allow restricted settings."
-                            )
-                        },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showSmsPermissionHelp = false
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.fromParts("package", context.packageName, null)
-                                    )
-                                )
-                            }) { Text("Open App info") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showSmsPermissionHelp = false }) { Text("Cancel") }
+                // SMS Auto-Import — absent from the play flavor, which has no SMS permissions
+                if (BuildConfig.SMS_IMPORT) {
+                    SettingsToggleCard(
+                        icon = Icons.Default.Sms,
+                        title = "SMS auto-import",
+                        subtitle = "Automatically create expenses from bank SMS",
+                        checked = uiState.smsImportEnabled && hasSmsPermission,
+                        onCheckedChange = { enabled ->
+                            if (enabled) {
+                                val permissions = buildList {
+                                    add(Manifest.permission.RECEIVE_SMS)
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        add(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                }.toTypedArray()
+                                smsPermissionLauncher.launch(permissions)
+                            } else {
+                                viewModel.setSmsImportEnabled(false)
+                            }
                         }
                     )
-                }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    if (showSmsPermissionHelp) {
+                        AlertDialog(
+                            onDismissRequest = { showSmsPermissionHelp = false },
+                            title = { Text("Allow SMS access") },
+                            text = {
+                                Text(
+                                    "To add expenses from bank messages, Expense Tracker needs " +
+                                        "permission to receive SMS.\n\n" +
+                                        "Open App info, then Permissions, SMS, Allow. If SMS is " +
+                                        "greyed out or marked as restricted, first tap ⋮ in App " +
+                                        "info and choose Allow restricted settings."
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showSmsPermissionHelp = false
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            Uri.fromParts("package", context.packageName, null)
+                                        )
+                                    )
+                                }) { Text("Open App info") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showSmsPermissionHelp = false }) { Text("Cancel") }
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
             }
 
             // Export Data
@@ -632,13 +636,41 @@ fun SettingsScreen(
                         fontSize = 15.sp
                     )
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Delete account — below sign out so it is never the nearer of the two.
+                SettingsActionCard(
+                    icon = Icons.Default.DeleteForever,
+                    title = "Delete account",
+                    subtitle = "Permanently delete your account and personal data",
+                    actionLabel = "Delete",
+                    isLoading = uiState.isDeletingAccount,
+                    isDestructive = true,
+                    onClick = { showDeleteAccountDialog = true }
+                )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            // Google Play requires the policy to be reachable from inside the app, not only
+            // from the store listing. Shown in demo mode too.
+            TextButton(
+                onClick = {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        // No browser installed; nothing useful to do.
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Privacy policy")
+            }
+
             // App version footer
             Text(
-                text = "Expense Tracker v1.0",
+                text = "Expense Tracker v${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -712,6 +744,55 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showResetConfirmDialog = false }) {
                     Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Delete account confirm dialog
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            title = { Text("Delete your account?") },
+            text = {
+                Text(
+                    "Your account, your profile and your personal expenses will be deleted, and " +
+                        "you will be removed from every household you have joined. Shared " +
+                        "expenses you added stay with those households.\n\n" +
+                        "If you created a household, you'll be asked to delete it first. " +
+                        "This can't be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteAccount()
+                        showDeleteAccountDialog = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Delete account")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Delete account stopped — blocked by an owned household, a stale sign-in, or a failure
+    uiState.deleteAccountMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { viewModel.clearDeleteAccountMessage() },
+            title = { Text("Account not deleted") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.clearDeleteAccountMessage() }) {
+                    Text("Close")
                 }
             }
         )
@@ -916,6 +997,9 @@ private fun ThemeSelectorCard(
         }
     }
 }
+
+/** Static page in web/public/, served by the web client's host. */
+private const val PRIVACY_POLICY_URL = "https://expense-tracker-daily-shared.netlify.app/privacy.html"
 
 private fun isSmsPermissionGranted(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) ==

@@ -61,6 +61,11 @@ class FirestoreDataSource @Inject constructor(
         ).await()
     }
 
+    /** Deletes the caller's own profile. The rules allow it for that document only. */
+    suspend fun deleteUser(uid: String) {
+        firestore.collection("users").document(uid).delete().await()
+    }
+
     suspend fun getUser(uid: String): User? {
         val doc = try {
             // Try default source first (uses cache if available, server otherwise)
@@ -235,18 +240,33 @@ class FirestoreDataSource @Inject constructor(
             }
         }
         if (!doc.exists()) return null
-        @Suppress("UNCHECKED_CAST")
-        return Household(
-            id = householdId,
-            name = doc.getString("name") ?: "",
-            memberUids = (doc.get("memberUids") as? List<String>) ?: emptyList(),
-            ownerUid = doc.getString("ownerUid") ?: "",
-            roles = (doc.get("roles") as? Map<String, String>) ?: emptyMap(),
-            inviteCode = doc.getString("inviteCode") ?: "",
-            createdAt = doc.getEpochMillis("createdAt") ?: 0L,
-            presetVersion = (doc.getLong("presetVersion") ?: 0L).toInt()
-        )
+        return doc.toHousehold()
     }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun DocumentSnapshot.toHousehold() = Household(
+        id = id,
+        name = getString("name") ?: "",
+        memberUids = (get("memberUids") as? List<String>) ?: emptyList(),
+        ownerUid = getString("ownerUid") ?: "",
+        roles = (get("roles") as? Map<String, String>) ?: emptyMap(),
+        inviteCode = getString("inviteCode") ?: "",
+        createdAt = getEpochMillis("createdAt") ?: 0L,
+        presetVersion = (getLong("presetVersion") ?: 0L).toInt()
+    )
+
+    /**
+     * Every household [uid] is a member of, straight from the server.
+     *
+     * The same `memberUids arrayContains` query the rules are written to permit. Server-only
+     * on purpose: account deletion acts on this list, and a stale cache would both miss a
+     * household and let the deletion start while offline, where its writes would never land.
+     */
+    suspend fun getHouseholdsForMember(uid: String): List<Household> =
+        firestore.collection("households")
+            .whereArrayContains("memberUids", uid)
+            .get(Source.SERVER).await()
+            .documents.map { it.toHousehold() }
 
     /** What an invite code resolves to, without needing read access to the household. */
     data class InviteTarget(val householdId: String, val householdName: String)
@@ -433,6 +453,28 @@ class FirestoreDataSource @Inject constructor(
     suspend fun deleteExpense(householdId: String, expenseId: String) {
         firestore.collection("households").document(householdId)
             .collection("expenses").document(expenseId).delete().await()
+    }
+
+    /**
+     * Deletes [uid]'s personal expenses in a household, leaving their shared ones.
+     *
+     * Queried by `addedBy` alone — the one constrained query a member is allowed besides
+     * `scope == 'shared'` — and narrowed to personal here. A row with no scope is a legacy
+     * row, which every client reads as shared, so it stays.
+     */
+    suspend fun deleteOwnPersonalExpenses(householdId: String, uid: String) {
+        val snapshot = firestore.collection("households").document(householdId)
+            .collection("expenses")
+            .whereEqualTo("addedBy", uid)
+            .get(Source.SERVER).await()
+        snapshot.documents
+            .filter { it.getString("scope") == ExpenseScope.PERSONAL.wire }
+            .chunked(400)
+            .forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { doc -> batch.delete(doc.reference) }
+                batch.commit().await()
+            }
     }
 
     suspend fun deleteAllExpenses(householdId: String) {

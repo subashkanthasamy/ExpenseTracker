@@ -37,12 +37,14 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease
+        # full APK is the sideload build (SMS auto-import); play AAB is what is uploaded to
+        # Google Play and carries no SMS permissions.
+        run: ./gradlew :app:assembleFullRelease :app:bundlePlayRelease
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            app/build/outputs/apk/release/app-release.apk
-            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/apk/full/release/app-full-release.apk
+            app/build/outputs/bundle/playRelease/app-play-release.aab
           generate_release_notes: true

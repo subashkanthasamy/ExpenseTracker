@@ -209,6 +209,38 @@ class HouseholdViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Leaves the current household. Offered to everyone but the owner, who deletes it instead.
+     *
+     * Personal expenses are left in place, as on the web: leaving is not deleting your data,
+     * and the owner can still see those rows. Account deletion is what removes them.
+     */
+    fun leaveHousehold() {
+        val householdId = _uiState.value.household?.id ?: return
+        viewModelScope.launch {
+            val uid = authRepository.getCurrentUserId() ?: run {
+                _uiState.update { it.copy(errorMessage = "You're signed out. Sign in and try again.") }
+                return@launch
+            }
+            val householdCount = _uiState.value.households.size
+            _uiState.update { it.copy(isDeleting = true, errorMessage = null) }
+            householdRepository.leaveHousehold(householdId, uid, deletePersonalExpenses = false)
+                .onSuccess {
+                    sessionRoleProvider.invalidate()
+                    if (householdCount <= 1) _navigateToSetupEvent.emit(Unit)
+                    else _householdSwitchedEvent.emit(Unit)
+                }
+                .onFailure {
+                    _uiState.update {
+                        it.copy(
+                            isDeleting = false,
+                            errorMessage = "Couldn't leave the household. Check your connection and try again."
+                        )
+                    }
+                }
+        }
+    }
+
     fun clearErrorMessage() {
         _uiState.update { it.copy(errorMessage = null) }
     }

@@ -9,6 +9,8 @@ import com.bose.expensetracker.domain.model.User
 import com.bose.expensetracker.domain.repository.AuthRepository
 import com.bose.expensetracker.domain.repository.PhoneAuthRepository
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import kotlinx.coroutines.CancellationException
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthProvider
 import kotlinx.coroutines.flow.Flow
@@ -153,6 +155,30 @@ class AuthRepositoryImpl @Inject constructor(
         sandboxPreferences.setSandboxActive(false)
         authDataSource.signOut()
     }
+
+    override fun lastSignInMillis(): Long? = authDataSource.lastSignInMillis()
+
+    override suspend fun deleteAccount(): Result<Unit> =
+        try {
+            val uid = authDataSource.getCurrentUser()?.uid
+                ?: throw Exception("You're signed out. Sign in and try again.")
+            // Profile first: once the sign-in account is gone, nothing can delete the
+            // document. If the second step fails the profile is recreated on the next
+            // sign-in, so a retry starts from a consistent state.
+            firestoreDataSource.deleteUser(uid)
+            authDataSource.deleteCurrentUser()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseAuthRecentLoginRequiredException) {
+            // The up-front recency check should make this unreachable; if it happens anyway
+            // the households are already left, so say how to finish rather than "try again".
+            Result.failure(
+                Exception("For your security, sign out, sign in again, then delete your account once more to finish.")
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
 
     override fun getCurrentUserId(): String? {
         if (sandboxPreferences.isSandboxCached) return SandboxConstants.SANDBOX_USER_ID

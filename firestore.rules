@@ -130,7 +130,9 @@ service cloud.firestore {
             || (request.resource.data.activeHouseholdId is string
                 && request.resource.data.activeHouseholdId.size() <= 128));
 
-      allow delete: if isAdmin();
+      // Own document, for account deletion. The client leaves or deletes every household
+      // first; this is the last write before the sign-in account itself goes.
+      allow delete: if isSignedIn() && (uid() == userId || isAdmin());
     }
 
     // ---- Invite code lookup ----------------------------------------------

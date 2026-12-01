@@ -74,18 +74,18 @@ a real gap, not an assumption.
 ## Build & Test Commands
 
 ```bash
-./gradlew :shared:allTests                        # The 63 shared tests, on Native AND Node
+./gradlew :shared:allTests                        # The 69 shared tests, on Native AND Node
 ./gradlew assembleDebug                           # Build debug Android APK
 ./gradlew :shared:allMetadataJar                  # Compile shared commonMain
 ./gradlew :shared:compileKotlinIosArm64           # Compile shared for iOS
 ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64  # Build iOS framework
-./gradlew :app:testDebugUnitTest                  # Android unit tests
+./gradlew :app:testFullDebugUnitTest              # Android unit tests (flavors: play, full)
 ./gradlew connectedAndroidTest                    # Run instrumented tests
 ./gradlew clean                                   # Clean build outputs
 
 # Web
 ./gradlew :shared:jsBrowserProductionLibraryDistribution  # Build the npm package web/ consumes
-./gradlew :shared:jsNodeTest                      # The 63 shared tests, on Node (runs on Linux)
+./gradlew :shared:jsNodeTest                      # The 69 shared tests, on Node (runs on Linux)
 ./gradlew kotlinUpgradeYarnLock                   # After changing shared/ dependencies
 cd web && npm install && npm run dev              # Dev server
 cd web && npm run typecheck && npm run build      # Verify the web app
@@ -97,7 +97,7 @@ cd web && npm run typecheck && npm run build      # Verify the web app
 - **`./gradlew test` does not run the shared tests.** It resolves to `:app` only;
   `:shared:allTests` is the task. That runs them twice over — on Kotlin/Native
   (`iosSimulatorArm64`, `iosX64`), which needs macOS, and on Node (`jsNodeTest`), which does
-  not. So the Native half is a no-op on Linux while the JS half still gives you all 63, which
+  not. So the Native half is a no-op on Linux while the JS half still gives you all 69, which
   is why CI can check the shared logic on Ubuntu and keep the macOS job for the iOS build.
 - **A green incremental build can hide a broken file.** Gradle skips compiling sources your
   change did not touch, so pre-existing errors elsewhere stay invisible until a clean build.
@@ -329,6 +329,24 @@ the owner/admins, and are excluded from every household figure.
 - **`getCategorySpending` filters `scope = 'shared' OR scope = ''`.** The blank is legacy rows,
   which `fromWire` maps to shared; filtering on `= 'shared'` alone would drop them from budgets.
 
+### Account deletion (Android only so far)
+
+`AccountDeletion` in `shared/domain/usecase/access/` decides what happens to each household;
+`DeleteAccountUseCase` in `app/` carries it out. Three things are easy to get wrong:
+
+- **An owner is blocked, not cascaded.** There is no ownership transfer, so an owner must
+  delete each household they created first. Deleting it for them would destroy other members'
+  data from a button labelled "delete *my* account".
+- **Personal expenses go before the leave, shared ones stay.** Leaving removes the access
+  needed to find the personal rows. Shared rows are household records and are kept — the
+  privacy policy says so. Guests are skipped: the rules give them no expense delete at all.
+- **The sign-in recency check comes first.** Firebase only refuses a stale sign-in at the final
+  step, after the households are already left, so it is checked before anything is written.
+
+`users/{uid}` is self-deletable for this; it was admin-only before. The household list comes
+from a server-only `memberUids arrayContains` query, never from `householdIds` on the profile —
+that list is self-written and can be stale, and a missed household keeps the uid in it.
+
 Member ejection is available to the owner. Household deletion is owner-only and **cascades in
 the client**, identically on all three: every subcollection (expenses, categories, budgets,
 savingsGoals, recurring, assets, liabilities), then the invite code — only if it exists and
@@ -359,7 +377,7 @@ Accents (`DS.accent`, `expense`, `income`, `ctaGradient`) are deliberately share
 
 Rough scale of the UI layers: ~13k lines of Compose vs ~2.6k of SwiftUI vs ~3.7k of React, so
 both the iOS and web screens are thinner than their Android counterparts. Whole-client totals:
-17.8k Kotlin in `app/`, 6.3k Swift, 5.6k TypeScript — over a shared core of 2.3k covered by 63
+17.8k Kotlin in `app/`, 6.3k Swift, 5.6k TypeScript — over a shared core of 2.3k covered by 69
 tests.
 
 Domain models *and the domain logic* are shared — all three clients run the same `Permissions`,
@@ -383,6 +401,8 @@ The gap is features and platform plumbing.
 | Domain models **and logic** | ✅ `shared/` | ✅ `shared/` via Shared.framework | ✅ `shared/` via Kotlin/JS |
 | Budgets / goals / recurring storage | ✅ Firestore | ✅ Firestore (same collections) | ✅ Firestore (same collections) |
 | Sandbox / demo mode | ✅ | ❌ | ❌ |
+| Leave household | ✅ | ❌ | ✅ |
+| **Delete account** (required by Google Play) | ✅ | ❌ | ❌ |
 | **SMS transaction import** | ✅ automatic | ⚠️ manual paste only — automatic is impossible | ⚠️ manual paste only — automatic is impossible |
 
 ### SMS import cannot be ported

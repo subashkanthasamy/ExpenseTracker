@@ -92,4 +92,11 @@ class AuthDataSource @Inject constructor(
     fun signOut() {
         firebaseAuth.signOut()
     }
+
+    fun lastSignInMillis(): Long? = firebaseAuth.currentUser?.metadata?.lastSignInTimestamp
+
+    /** Deletes the sign-in account. Throws FirebaseAuthRecentLoginRequiredException if stale. */
+    suspend fun deleteCurrentUser() {
+        firebaseAuth.currentUser?.delete()?.await()
+    }
 }
