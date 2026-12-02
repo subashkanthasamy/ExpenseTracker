@@ -118,3 +118,6 @@ docs/Expense Tracker/*-1.pdf
 
 # Local Netlify folder
 .netlify
+
+# Bank statements for tools/import-bank-statement.js. Private data, never committed.
+import/
